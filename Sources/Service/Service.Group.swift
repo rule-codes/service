@@ -50,6 +50,7 @@ extension Service.Group {
         until requests: Requests
     ) async throws(Service.Error) where Requests.Failure == Never {
         guard phase == .waiting else { return }
+        guard !parts.isEmpty else { return cancel() }
         phase = .running
         starter.yield {
             do throws(CancellationError) { try await Async.Shutdown.wait() } catch { return }
@@ -62,7 +63,6 @@ extension Service.Group {
             }
         }
         for part in parts { start(part) }
-        if parts.isEmpty { starter.finish() }
         await withDiscardingTaskGroup { group in
             for await task in tasks { group.addTask { await task() } }
             cancel()
