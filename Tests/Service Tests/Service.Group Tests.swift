@@ -137,12 +137,12 @@ import Testing
         let log = Log()
         let clock = Clock_Concurrency::Clock.Test()
         let shutdown = Async.Shutdown()
-        let group = Service.Group([log.service("a"), log.stubborn("b"), log.service("c")], limit: .seconds(30), clock: clock)
+        let services = [log.service("a"), log.stubborn("b"), log.service("c")]
+        let group = Service.Group(services, limit: .seconds(30), clock: Announcing(base: clock, log: log))
         async let outcome = shutdown.scope { await Self.outcome(of: group) }
         await log.wait(for: ["started a", "started b", "started c"])
         shutdown.request()
-        await log.wait(for: ["asked c"])
-        await Self.asleep(on: clock)
+        await log.wait(for: ["asked c", "started limit"])
         await clock.advance(by: .seconds(29))
         #expect(await log.ends == ["asked c"])
         await clock.advance(by: .seconds(1))
@@ -172,17 +172,6 @@ import Testing
         #expect(await run.value == nil)
         #expect(await Set(log.ends) == ["cancelled a", "cancelled b", "cancelled c"])
         #expect(await !group.add(log.service("e")))
-    }
-
-    static func asleep(on clock: Clock_Concurrency::Clock.Test) async {
-        do throws(Clock_Concurrency::Clock.Test.Suspension.Error) {
-            while true {
-                try clock.check()
-                await Task.yield()
-            }
-        } catch {
-            return
-        }
     }
 
     static func sleep() async throws(CancellationError) {
