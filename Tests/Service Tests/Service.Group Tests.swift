@@ -163,6 +163,60 @@ import Testing
         #expect(await log.ends == ["asked c", "asked b", "asked a"])
     }
 
+    @Test(arguments: [Duration.seconds(Int64.max), .seconds(1.7e20)])
+    func `a limit longer than the clock can hold is no limit to services that finish`(limit: Duration) async throws {
+        let log = Log()
+        let shutdown = Async.Shutdown()
+        shutdown.request()
+        let group = Service.Group(Self.names.map { log.service($0) }, limit: limit)
+        try await shutdown.scope { () async throws(Service.Error) in try await group.run() }
+        #expect(await log.ends == ["asked c", "asked b", "asked a"])
+    }
+
+    @Test(arguments: [(-1.7e20, 0, 1), (0, 0, 1), (30, 30, 1), (3_155_760_000, 3_155_760_000, 1), (8e9, 8e9, 3)])
+    func `a limit ends after exactly its own time, slept in centuries`(limit: Double, slept: Double, sleeps: Int) async {
+        let log = Log()
+        let clock = Clock_Concurrency::Clock.Immediate()
+        let start = clock.now
+        let shutdown = Async.Shutdown()
+        shutdown.request()
+        let group = Service.Group([log.stubborn("a")], limit: .seconds(limit), clock: Announcing(base: clock, log: log))
+        let error = await shutdown.scope { await Self.outcome(of: group) }
+        #expect(error?.description == "a did not finish in time")
+        #expect(start.duration(to: clock.now) == .seconds(slept))
+        #expect(await log.entries.count { $0 == "started limit" } == sleeps)
+    }
+
+    @Test func `a second request while the group finishes starts no second limit`() async throws {
+        let log = Log()
+        let shutdown = Async.Shutdown()
+        shutdown.request()
+        let requests = AsyncStream<Int>(unfolding: {
+            await log.wait(for: ["asked a", "started limit"])
+            await log.add("asked again")
+            return 15
+        })
+        let slow = Service("a") {
+            do throws(CancellationError) { try await Async.Shutdown.wait() } catch { return }
+            await log.add("asked a")
+            await log.wait(for: ["asked again"])
+        }
+        let clock = Announcing(base: Clock_Concurrency::Clock.Test(), log: log)
+        let group = Service.Group([slow], limit: .seconds(30), clock: clock)
+        try await shutdown.scope { () async throws(Service.Error) in try await group.run(until: requests) }
+        #expect(await log.entries.count { $0 == "started limit" } == 1)
+    }
+
+    @Test func `a limit that ends once every service finished tells no failure`() async throws {
+        let log = Log()
+        let clock = Announcing(base: Waking(), log: log)
+        let shutdown = Async.Shutdown()
+        shutdown.request()
+        let group = Service.Group([log.service("a")], limit: .seconds(30), clock: clock)
+        try await shutdown.scope { () async throws(Service.Error) in try await group.run() }
+        #expect(await log.ends == ["asked a"])
+    }
+
     @Test func `cancellation from outside cancels every service and is no failure`() async throws {
         let log = Log()
         let group = Service.Group(Self.names.map { log.service($0) } + [Service("d") { try await Self.sleep() }])

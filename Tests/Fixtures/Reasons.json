@@ -1,0 +1,23 @@
+[
+  {
+    "place": "Sources/Service/Service.Group.swift finish arithmetic",
+    "digest": "7f02929930525039-53def162006f0877",
+    "claim": "safe",
+    "reason": "part is min(left, Self.longest), and left starts at max(limit, .zero) and is above zero at each later turn of the loop. So part lies between zero and left, and left - part does too.",
+    "writer": 9920
+  },
+  {
+    "place": "Sources/Service/Service.Group.swift finish unseen",
+    "digest": "676b9f037e05c056-53def162006f0877",
+    "claim": "safe",
+    "reason": "The clock gets a time between zero and Self.longest, a century: part is min(left, Self.longest), and left is never negative. A century past now fits in the instants of ContinuousClock and SuspendingClock, which count from the start of the machine. Another clock is the caller's own code.",
+    "writer": 9920
+  },
+  {
+    "place": "Sources/Service/Service.Group.swift init unseen",
+    "digest": "9ac70b274eb52900-950c45f7cbcc3c1f",
+    "claim": "safe",
+    "reason": "AsyncStream.makeStream takes every value: init hands over nothing, so the element is the closure type of tasks and the buffer is the default one without a bound.",
+    "writer": 9920
+  }
+]

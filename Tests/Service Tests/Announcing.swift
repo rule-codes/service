@@ -1,20 +1,16 @@
-import Clock_Concurrency
+import _Concurrency
 
-struct Announcing: _Concurrency::Clock {
-    typealias Duration = Clock_Concurrency::Clock.Test.Duration
-
-    typealias Instant = Clock_Concurrency::Clock.Test.Instant
-
-    let base: Clock_Concurrency::Clock.Test
+struct Announcing<Base: Clock>: Clock where Base.Duration == Duration {
+    let base: Base
 
     let log: Log
 
-    var now: Instant { base.now }
+    var now: Base.Instant { base.now }
 
     var minimumResolution: Duration { base.minimumResolution }
 
     nonisolated(nonsending)
-        func sleep(until deadline: Instant, tolerance: Duration?) async throws
+        func sleep(until deadline: Base.Instant, tolerance: Duration?) async throws
     {
         await log.add("started limit")
         try await base.sleep(until: deadline, tolerance: tolerance)

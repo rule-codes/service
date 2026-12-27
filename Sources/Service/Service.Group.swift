@@ -13,9 +13,9 @@
 
             var phase = Phase.waiting
 
-            var parts: [Part]
+            var parts: [Part] = []
 
-            var issued: Int
+            var issued = 0
 
             var errors: [Service.Error] = []
 
@@ -27,8 +27,11 @@
                 self.limit = limit
                 self.clock = clock
                 (tasks, starter) = AsyncStream.makeStream()
-                parts = services.enumerated().map { Part(number: $0.offset, service: $0.element) }
-                issued = services.count
+                parts.reserveCapacity(services.count)
+                for service in services {
+                    parts.append(Part(number: issued, service: service))
+                    issued += 1
+                }
             }
         }
     }
@@ -85,12 +88,21 @@
             }
         }
 
+        private static var longest: Duration { .seconds(36_525 * 86_400) }
+
         private func finish() {
             guard phase == .running else { return }
             phase = .finishing
             if let limit {
                 starter.yield { [clock] in
-                    do { try await clock.sleep(for: limit) } catch { return }
+                    var left = max(limit, .zero)
+                    do {
+                        repeat {
+                            let part = min(left, Self.longest)
+                            try await clock.sleep(for: part)
+                            left -= part
+                        } while left > .zero
+                    } catch { return }
                     await self.expire()
                 }
             }
