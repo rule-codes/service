@@ -12,12 +12,5 @@
     "claim": "safe",
     "reason": "The clock gets a time between zero and Self.longest, a century: part is min(left, Self.longest), and left is never negative. A century past now fits in the instants of ContinuousClock and SuspendingClock, which count from the start of the machine. Another clock is the caller's own code.",
     "writer": 9920
-  },
-  {
-    "place": "Sources/Service/Service.Group.swift init unseen",
-    "digest": "9ac70b274eb52900-950c45f7cbcc3c1f",
-    "claim": "safe",
-    "reason": "AsyncStream.makeStream takes every value: init hands over nothing, so the element is the closure type of tasks and the buffer is the default one without a bound.",
-    "writer": 9920
   }
 ]
