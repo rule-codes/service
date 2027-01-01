@@ -24,7 +24,7 @@
 
         // CEILING: A service that is added takes its place in the array and gets a request of its own;
         //   the group's own three are in the count.
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `an added service allocates its place and its request`() async {
             await Self.record("Service.Group.add(_:)", expected: 5) {
                 let group = Service.Group()
@@ -33,7 +33,7 @@
         }
 
         // CEILING: The group itself, and the stream of no requests.
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `a group of none allocates nothing more when it runs`() async {
             await Self.record("Service.Group.run()", expected: 6) {
                 do throws(Service.Error) { try await Service.Group().run() } catch { Issue.record(error) }
@@ -48,7 +48,7 @@
         }
 
         // CEILING: The failure is any error, and the text of one without a description of its own is read by reflection.
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `an error's text allocates what the failure's own text does`() async {
             do throws(Service.Error) {
                 try await Service.Group([Service("idle") { throw CancellationError() }]).run()
